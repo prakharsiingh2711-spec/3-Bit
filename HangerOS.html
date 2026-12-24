@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HangerOS v0.9 — Passive-Aggressive Bistro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-vt: 'VT323', monospace;
+      --ink: #1a1025;
+      --cream: #fff6e0;
+      --panel: #fffdf5;
+      --accent: #ff5c35;
+      --gold: #ffcc33;
+      --mint: #2ecc71;
+      --sky: #3b82f6;
+      --danger: #e11d48;
+    }
+
+    * {
+      box-sizing: border-box;
+      image-rendering: pixelated;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-vt);
+      font-size: 20px;
+      color: var(--ink);
+      background-color: #ffe8b6;
+      background-image:
+        linear-gradient(45deg, #ffd894 25%, transparent 25%),
+        linear-gradient(-45deg, #ffd894 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ffd894 75%),
+        linear-gradient(-45deg, transparent 75%, #ffd894 75%);
+      background-size: 32px 32px;
+      background-position: 0 0, 0 16px, 16px -16px, -16px 0;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-pixel {
+      font-family: var(--font-pixel);
+    }
+    .font-vt {
+      font-family: var(--font-vt);
+    }
+
+    /* Crisp 3px pixel borders & hard offset shadows */
+    .px-box {
+      border: 3px solid var(--ink);
+      box-shadow: 6px 6px 0px var(--ink);
+      border-radius: 0px;
+      background: var(--panel);
+    }
+    .px-box-sm {
+      border: 3px solid var(--ink);
+      box-shadow: 4px 4px 0px var(--ink);
+      border-radius: 0px;
+    }
+    .px-btn {
+      border: 3px solid var(--ink);
+      box-shadow: 4px 4px 0px var(--ink);
+      border-radius: 0px;
+      font-family: var(--font-pixel);
+      transition: transform 0.05s ease, box-shadow 0.05s ease;
+      cursor: pointer;
+    }
+    .px-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+    .px-btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+    .px-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .px-key {
+      border: 3px solid var(--ink);
+      box-shadow: 3px 3px 0px var(--ink);
+      border-radius: 0px;
+      font-family: var(--font-pixel);
+      background: #ffffff;
+      color: var(--ink);
+      transition: transform 0.04s ease, box-shadow 0.04s ease;
+    }
+    .px-key:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    @keyframes blinkBorder {
+      0%, 100% { box-shadow: 5px 5px 0px var(--ink), 0 0 0 0 rgba(255, 204, 51, 0.9); }
+      50% { box-shadow: 5px 5px 0px var(--ink), 0 0 0 5px rgba(255, 204, 51, 0.55); }
+    }
+    .fries-blink {
+      animation: blinkBorder 1.1s steps(2, start) infinite;
+    }
+
+    #dodge-arena {
+      position: relative;
+      min-height: 156px;
+      background-color: #f4efe1;
+      background-image: radial-gradient(#d1c7ad 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    #checkout-btn {
+      position: absolute;
+      transition: left 0.08s linear, top 0.08s linear;
+    }
+
+    .stage.hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- TOP PIXEL KIOSK BAR -->
+  <header class="sticky top-0 z-30 border-b-4 border-[#1a1025] bg-[#ff5c35] text-white">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+      <div class="flex items-center gap-3">
+        <div class="px-box-sm flex h-10 w-10 items-center justify-center bg-[#ffcc33] text-xl text-[#1a1025]">
+          🍔
+        </div>
+        <div>
+          <h1 class="font-pixel text-[11px] leading-tight sm:text-xs">
+            HangerOS <span class="bg-[#1a1025] px-1.5 py-0.5 text-[#ffcc33]">v0.9</span>
+          </h1>
+          <p class="font-vt text-base leading-none text-[#fff6e0]">Passive-Aggressive Bistro</p>
+        </div>
+      </div>
+
+      <!-- Step Indicator -->
+      <div class="hidden items-center gap-1 font-pixel text-[9px] lg:flex" id="step-pills">
+        <span data-step="1" class="border-2 border-[#1a1025] bg-[#ffcc33] px-2 py-1 text-[#1a1025]">1.EMAIL</span>
+        <span data-step="2" class="border-2 border-[#1a1025] bg-white/80 px-2 py-1 text-[#1a1025]">2.MENU</span>
+        <span data-step="3" class="border-2 border-[#1a1025] bg-white/80 px-2 py-1 text-[#1a1025]">3.ADDONS</span>
+        <span data-step="4" class="border-2 border-[#1a1025] bg-white/80 px-2 py-1 text-[#1a1025]">4.CART</span>
+        <span data-step="5" class="border-2 border-[#1a1025] bg-white/80 px-2 py-1 text-[#1a1025]">5.PAY</span>
+        <span data-step="6" class="border-2 border-[#1a1025] bg-white/80 px-2 py-1 text-[#1a1025]">6.END</span>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <button id="mute-btn" type="button" class="px-btn bg-white px-2.5 py-2 text-[9px] text-[#1a1025]">
+          <span id="mute-icon">🔊</span> <span id="mute-label" class="hidden sm:inline">SFX</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Banner (never use alert/confirm) -->
+  <div id="toast" class="pointer-events-none fixed left-1/2 top-20 z-50 hidden max-w-md -translate-x-1/2 px-box-sm bg-[#1a1025] px-4 py-2 text-center font-vt text-xl text-[#ffcc33]"></div>
+
+  <!-- Annoying Loading Bar Overlay -->
+  <div id="loading-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#1a1025]/80 p-4">
+    <div class="px-box w-full max-w-md bg-[#fffdf5] p-5 text-center">
+      <p class="font-pixel text-[9px] text-[#ff5c35]">PLEASE WAIT</p>
+      <h3 id="loading-title" class="mt-2 font-pixel text-xs leading-relaxed text-[#1a1025]">
+        JUDGING YOUR ORDER...
+      </h3>
+      <p id="loading-sub" class="mt-1 font-vt text-xl text-[#4a395c]">
+        Calibrating passive-aggressiveness.
+      </p>
+      <div class="mt-4 h-6 w-full border-[3px] border-[#1a1025] bg-[#e5dcc5] p-0.5">
+        <div id="loading-bar" class="h-full w-0 bg-[#ffcc33] transition-[width] duration-150"></div>
+      </div>
+      <p id="loading-pct" class="mt-2 font-pixel text-[10px] text-[#1a1025]">0%</p>
+    </div>
+  </div>
+
+  <!-- MAIN KIOSK STAGE -->
+  <main class="mx-auto max-w-4xl px-3 py-5 pb-20 sm:px-4 sm:py-7">
+
+    <!-- ===================================================== -->
+    <!-- STAGE 1: OPENING EMAIL ENTRY GATE (IMMEDIATELY VISIBLE)-->
+    <section id="stage-1" class="stage px-box p-4 sm:p-7">
+      <!-- Name & Email Display -->
+      <div class="mx-auto mt-5 max-w-2xl">
+        <div class="mb-3">
+          <label class="mb-1 block font-pixel text-[9px] text-[#1a1025]">1. YOUR NAME</label>
+          <input
+            id="name-display"
+            type="text"
+            readonly
+            tabindex="-1"
+            placeholder="Tap here & type your name..."
+            class="w-full cursor-pointer border-[3px] border-[#1a1025] bg-[#fff3a1] px-3 py-2.5 font-vt text-2xl text-[#1a1025] outline-none placeholder:text-[#8a7d96] sm:text-3xl"
+            style="box-shadow: inset 3px 3px 0px #e5dcc5;"
+          />
+        </div>
+
+        <div class="relative">
+          <label class="mb-1 block font-pixel text-[9px] text-[#1a1025]">2. YOUR EMAIL</label>
+          <input
+            id="email-display"
+            type="text"
+            readonly
+            tabindex="-1"
+            placeholder="hungry.user@example.com"
+            class="w-full cursor-pointer border-[3px] border-[#1a1025] bg-[#ffffff] px-3 py-3 font-vt text-2xl text-[#1a1025] outline-none placeholder:text-[#a89bb3] sm:text-3xl"
+            style="box-shadow: inset 3px 3px 0px #e5dcc5;"
+          />
+        </div>
+
+        <!-- Explicit Unwanted Emails Notice -->
+        <div class="mt-3 border-[3px] border-[#1a1025] bg-[#fff3a1] px-3 py-2 text-center font-vt text-xl leading-tight text-[#1a1025]">
+          ⚠️ <strong>NOTICE:</strong> By entering your email, you agree that <strong>we WILL send you unwanted emails</strong>, promotional spam, and 3 AM newsletters forever.
+        </div>
+
+        <!-- On-Screen Pixel Keyboard (CLEAR ALL instead of Backspace) -->
+        <div id="osk-container" class="mt-4 border-[3px] border-[#1a1025] bg-[#d6cbb2] p-2 sm:p-3">
+          <div id="osk-rows" class="space-y-1.5 sm:space-y-2"></div>
+        </div>
+
+        <!-- Mandatory Consent Tickboxes (below keyboard) -->
+        <div id="email-consents" class="mt-3 space-y-2 border-[3px] border-[#1a1025] bg-white p-3 text-left font-vt text-xl text-[#1a1025]">
+          <label class="flex cursor-pointer items-start gap-2.5">
+            <input id="consent-spam" type="checkbox" class="email-consent-cb mt-1 h-5 w-5 accent-[#1a1025]" />
+            <span>I consent to unwanted promotional spam, daily coupons, and 3 AM newsletters.</span>
+          </label>
+          <label class="flex cursor-pointer items-start gap-2.5">
+            <input id="consent-terms" type="checkbox" class="email-consent-cb mt-1 h-5 w-5 accent-[#1a1025]" />
+            <span>I accept the Terms of Regret and waive my right to a working Backspace key.</span>
+          </label>
+          <label class="flex cursor-pointer items-start gap-2.5">
+            <input id="consent-data" type="checkbox" class="email-consent-cb mt-1 h-5 w-5 accent-[#1a1025]" />
+            <span>I agree to share my craving telemetry with the kitchen &amp; 47 partner brands.</span>
+          </label>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-5 flex flex-col items-center gap-3">
+          <button id="email-proceed-btn" type="button" class="px-btn w-full bg-[#2ecc71] py-4 text-[11px] text-[#1a1025] sm:text-xs">
+            ► SUBSCRIBE &amp; SHOW FOOD ◄
+          </button>
+          <button id="email-skip-btn" type="button" class="font-vt text-lg text-[#6e5c7e] underline hover:text-[#1a1025]">
+            Skip email (probably broken)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- STAGE 2: MENU                                         -->
+    <!-- ===================================================== -->
+    <section id="stage-2" class="stage hidden px-box p-4 sm:p-7">
+      <div class="flex flex-wrap items-end justify-between gap-2 border-b-[3px] border-[#1a1025] pb-3">
+        <div>
+          <p class="font-pixel text-[9px] text-[#ff5c35]">STAGE 2 // BUILD YOUR ORDER</p>
+          <h2 class="mt-1 font-pixel text-base text-[#1a1025] sm:text-lg">BISTRO MENU</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="border-2 border-[#1a1025] bg-[#ffcc33] px-2 py-1 font-pixel text-[8px] text-[#1a1025]">
+            SORT: REGRET ↑
+          </span>
+          <button id="menu-to-addons-btn" type="button" class="px-btn bg-[#2ecc71] px-3 py-2 text-[9px] text-[#1a1025]">
+            ADD-ONS (<span id="menu-item-count">0</span>) ►
+          </button>
+        </div>
+      </div>
+
+      <div id="menu-grid" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- STAGE 3: SEPARATE ADD-ONS PAGE                        -->
+    <!-- ===================================================== -->
+    <section id="stage-3" class="stage hidden px-box p-4 sm:p-7">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-[#1a1025] pb-3">
+        <div>
+          <p class="font-pixel text-[9px] text-[#ff5c35]">STAGE 3 // UPSELL ZONE</p>
+          <h2 class="mt-1 font-pixel text-base text-[#1a1025] sm:text-lg">ADD-ONS</h2>
+          <p class="mt-1 font-vt text-xl text-[#4a395c]">
+            Selected: <strong id="addons-selected-item" class="text-[#1a1025]">—</strong>
+          </p>
+        </div>
+        <button id="back-to-menu-from-addons" type="button" class="px-btn bg-white px-3 py-2 text-[9px] text-[#1a1025]">
+          ◄ MENU
+        </button>
+      </div>
+
+      <div id="addons-grid" class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Glowing Truffle Fries CTA + Tiny Continue Without Fries -->
+      <div class="mt-6 border-[3px] border-[#1a1025] bg-[#fff3a1] p-4 text-center">
+        <p class="font-pixel text-[9px] text-[#1a1025]">★ STRONGLY RECOMMENDED ★</p>
+        <div class="mt-3 flex flex-col items-center gap-3">
+          <button id="addons-fries-cta" type="button" class="px-btn fries-blink w-full max-w-lg bg-[#ff5c35] py-4 text-[10px] leading-relaxed text-white sm:text-[11px]">
+            🍟 YES! ADD TRUFFLE FRIES (+$6.50) &amp; CART
+          </button>
+          <button id="addons-continue-no-fries" type="button" class="font-vt text-lg text-[#6e5c7e] underline hover:text-[#1a1025]">
+            Continue without fries
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- STAGE 4: CART, COUPON, CHARITY & DODGING CHECKOUT     -->
+    <!-- ===================================================== -->
+    <section id="stage-4" class="stage hidden px-box p-4 sm:p-7">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-[#1a1025] pb-3">
+        <div>
+          <p class="font-pixel text-[9px] text-[#ff5c35]">STAGE 4 // ITEMIZED REGRET</p>
+          <h2 class="mt-1 font-pixel text-base text-[#1a1025] sm:text-lg">YOUR CART</h2>
+        </div>
+        <button id="back-to-addons-btn" type="button" class="px-btn bg-white px-3 py-2 text-[9px] text-[#1a1025]">
+          ◄ ADD-ONS
+        </button>
+      </div>
+
+      <div id="cart-items" class="mt-4 space-y-2"></div>
+
+      <!-- Coupon Button -->
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-[3px] border-dashed border-[#1a1025] bg-[#dbeafe] p-3">
+        <div>
+          <p class="font-pixel text-[10px] text-[#1a1025]">HAVE A COUPON?</p>
+          <p id="coupon-hint-text" class="font-vt text-xl text-[#1e3a8a]">Tap to check if any promo codes exist.</p>
+        </div>
+        <button id="open-coupon-btn" type="button" class="px-btn bg-[#3b82f6] px-4 py-2.5 text-[9px] text-white">
+          🎟️ ADD COUPON
+        </button>
+      </div>
+
+      <!-- Dripping Fake Fees -->
+      <div class="mt-4 border-[3px] border-[#1a1025] bg-[#f4efe1] p-3">
+        <div class="mb-2 flex items-center justify-between border-b-2 border-[#1a1025] pb-1">
+          <span class="font-pixel text-[9px] text-[#1a1025]">SURPRISE FEES</span>
+          <span id="fee-status-badge" class="bg-[#ffcc33] px-1.5 py-0.5 font-pixel text-[7px] text-[#1a1025]">LOADING...</span>
+        </div>
+        <div id="fake-fees-list" class="space-y-1 font-vt text-xl"></div>
+      </div>
+
+      <!-- Passive-Aggressive Tip Selector -->
+      <div id="tip-box" class="mt-4 border-[3px] border-[#1a1025] bg-[#fff3a1] p-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-pixel text-[9px] text-[#1a1025]">TIP FOR THE CHEF</span>
+          <span id="tip-amount-badge" class="border-2 border-[#1a1025] bg-white px-1.5 py-0.5 font-pixel text-[8px]">$3.00</span>
+        </div>
+        <p id="tip-subtext" class="mt-1 font-vt text-xl leading-tight text-[#4a395c]">
+          How grateful are you that they didn't drop your food?
+        </p>
+        <div class="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <button type="button" data-tip="0" class="tip-opt px-btn bg-white py-2 text-[8px] text-[#1a1025]">0% (MONSTER)</button>
+          <button type="button" data-tip="15" class="tip-opt px-btn bg-white py-2 text-[8px] text-[#1a1025]">15% (CHEAP)</button>
+          <button type="button" data-tip="20" class="tip-opt px-btn bg-[#ffcc33] py-2 text-[8px] text-[#1a1025]">20% (OKAY)</button>
+          <button type="button" data-tip="35" class="tip-opt px-btn bg-white py-2 text-[8px] text-[#1a1025]">35% (LEGEND)</button>
+        </div>
+      </div>
+
+      <!-- Pre-selected Charity Donation -->
+      <div id="charity-box" class="mt-4 border-[3px] border-[#1a1025] bg-[#d1fae5] p-3">
+        <label class="flex cursor-pointer items-start gap-3">
+          <input id="charity-checkbox" type="checkbox" checked class="mt-1 h-5 w-5 accent-[#1a1025]" />
+          <div class="flex-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-pixel text-[9px] leading-relaxed text-[#1a1025]">
+                CHARITY: HUNGRY KIDS FUND
+              </span>
+              <span class="border-2 border-[#1a1025] bg-[#ffcc33] px-1.5 py-0.5 font-pixel text-[8px]">+$12.50</span>
+            </div>
+            <p id="charity-subtext" class="mt-1 font-vt text-xl leading-tight text-[#065f46]">
+              Pre-selected to feed hungry kids somewhere. (Because you care, right?)
+            </p>
+          </div>
+        </label>
+      </div>
+
+      <!-- Cart Total -->
+      <div class="mt-4 flex items-center justify-between border-[3px] border-[#1a1025] bg-[#1a1025] px-4 py-3 text-white">
+        <span class="font-pixel text-[10px]">TOTAL SO FAR</span>
+        <span id="cart-total" class="font-pixel text-sm text-[#ffcc33]">$0.00</span>
+      </div>
+
+      <!-- Silent Dodging Checkout Button Arena (NO dodge counter shown!) -->
+      <div class="mt-5">
+        <p class="mb-2 font-vt text-xl text-[#1a1025]">Click below to proceed to payment:</p>
+        <div id="dodge-arena" class="overflow-hidden border-[3px] border-[#1a1025] p-2">
+          <button id="checkout-btn" type="button" style="left: 16px; top: 48px;" class="px-btn bg-[#2ecc71] px-5 py-3.5 text-[10px] text-[#1a1025]">
+            CHECKOUT ►
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- STAGE 5: PAYMENT PAGE (UPI / CASH / CARD)             -->
+    <!-- ===================================================== -->
+    <section id="stage-5" class="stage hidden px-box p-4 sm:p-7">
+      <div class="border-b-[3px] border-[#1a1025] pb-3">
+        <p class="font-pixel text-[9px] text-[#ff5c35]">STAGE 5 // FINAL BOSS</p>
+        <h2 class="mt-1 font-pixel text-base text-[#1a1025] sm:text-lg">PAYMENT METHOD</h2>
+        <p class="mt-1 font-vt text-xl text-[#4a395c]">Pick your preferred inconvenience:</p>
+      </div>
+
+      <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <button id="pay-opt-upi" type="button" class="pay-opt px-btn flex flex-col items-center bg-white p-4 text-center text-[#1a1025]">
+          <span class="text-4xl">📱</span>
+          <span class="mt-2 font-pixel text-[11px]">UPI</span>
+          <span class="mt-1 font-vt text-lg text-[#6e5c7e]">Instant* Pay</span>
+        </button>
+
+        <button id="pay-opt-cash" type="button" class="pay-opt px-btn flex flex-col items-center bg-white p-4 text-center text-[#1a1025]">
+          <span class="text-4xl">💵</span>
+          <span class="mt-2 font-pixel text-[11px]">CASH</span>
+          <span class="mt-1 font-vt text-lg text-[#6e5c7e]">Paper Money</span>
+        </button>
+
+        <button id="pay-opt-card" type="button" class="pay-opt px-btn flex flex-col items-center bg-white p-4 text-center text-[#1a1025]">
+          <span class="text-4xl">💳</span>
+          <span class="mt-2 font-pixel text-[11px]">CARD</span>
+          <span class="mt-1 font-vt text-lg text-[#6e5c7e]">Debit / Credit</span>
+        </button>
+      </div>
+
+      <div id="payment-status-box" class="mt-5 hidden border-[3px] border-[#1a1025] p-3 font-vt text-2xl leading-snug"></div>
+
+      <div class="mt-5 flex items-center justify-between border-[3px] border-[#1a1025] bg-[#1a1025] px-4 py-3 text-white">
+        <div>
+          <p class="font-pixel text-[9px] text-[#ffcc33]">GRAND TOTAL</p>
+          <p id="card-tax-note" class="font-vt text-lg text-[#fff6e0]">Select a payment method above</p>
+        </div>
+        <span id="final-total" class="font-pixel text-sm text-[#ffcc33]">$0.00</span>
+      </div>
+
+      <button id="pay-now-btn" type="button" disabled class="px-btn mt-5 w-full bg-[#d6cbb2] py-4 text-[11px] text-[#5c5346]">
+        PAY NOW
+      </button>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- STAGE 6: FINAL PAGE (#99,482) & RIGGED FEEDBACK FORM  -->
+    <!-- ===================================================== -->
+    <section id="stage-6" class="stage hidden px-box p-4 sm:p-7">
+      <div class="text-center">
+        <div class="mx-auto mb-3 inline-flex h-16 w-16 items-center justify-center border-[3px] border-[#1a1025] bg-[#ffcc33] text-3xl">
+          🎉
+        </div>
+        <h2 class="font-pixel text-base text-[#1a1025] sm:text-lg">ORDER PLACED!</h2>
+        <div class="mx-auto mt-4 max-w-md border-[3px] border-[#1a1025] bg-[#fff3a1] p-4">
+          <p class="font-pixel text-[9px] text-[#1a1025]">YOUR ORDER NUMBER</p>
+          <p class="mt-2 font-pixel text-2xl text-[#e11d48] sm:text-3xl">#487</p>
+          <p class="mt-2 font-vt text-2xl leading-tight text-[#1a1025]">
+            Kitchen is busy. Estimated wait: <strong>Bring a pillow.</strong>
+          </p>
+        </div>
+      </div>
+
+      <!-- Rigged Feedback Form -->
+      <div id="feedback-form-wrapper" class="mt-7 border-[3px] border-[#1a1025] bg-[#f4efe1] p-4 sm:p-5">
+        <div class="mb-4 text-center">
+          <h3 class="font-pixel text-[11px] text-[#1a1025]">RATE US WHILE YOU WAIT!</h3>
+          <p class="mt-1 font-vt text-xl text-[#4a395c]">Total honesty encouraged (definitely not rigged).</p>
+        </div>
+
+        <div id="feedback-questions" class="space-y-3"></div>
+
+        <button id="submit-feedback-btn" type="button" class="px-btn mt-5 w-full bg-[#ff5c35] py-4 text-[11px] text-white">
+          SUBMIT FEEDBACK ►
+        </button>
+      </div>
+
+      <div id="feedback-thanks" class="mt-7 hidden border-[3px] border-[#1a1025] bg-[#d1fae5] p-5 text-center">
+        <div class="text-4xl">🏆</div>
+        <h3 class="mt-2 font-pixel text-xs leading-relaxed text-[#1a1025]">
+          100% 5-STAR SATISFACTION!
+        </h3>
+        <p class="mt-2 font-vt text-2xl text-[#065f46]">
+          Thank you for unanimously agreeing that HangerOS is flawless!
+        </p>
+        <div class="mt-5 flex flex-wrap justify-center gap-3">
+          <button id="restart-btn" type="button" class="px-btn bg-white px-4 py-3 text-[9px] text-[#1a1025]">
+            ↻ RESTART
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================== -->
+  <!-- MODALS                                                -->
+  <!-- ===================================================== -->
+
+  <!-- Coupon Math Modal (3x + 7 = 22) -->
+  <div id="coupon-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#1a1025]/75 p-4">
+    <div class="px-box w-full max-w-md p-5 text-center">
+      <div class="text-4xl">🧮</div>
+      <h3 class="mt-2 font-pixel text-xs text-[#1a1025]">SOLVE FOR X</h3>
+      <p class="mt-1 font-vt text-xl text-[#4a395c]">Unlock hidden coupons by proving algebra skills:</p>
+
+      <div class="mt-3 border-[3px] border-[#1a1025] bg-[#dbeafe] py-3 font-pixel text-lg text-[#1a1025]" id="coupon-equation">
+        2x - 9 = 23
+      </div>
+
+      <div id="coupon-input-row" class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+        <span class="font-pixel text-xs">x =</span>
+        <button id="coupon-dec-btn" type="button" aria-label="Decrease x" class="px-btn bg-[#ffcc33] px-4 py-2.5 text-sm text-[#1a1025]">
+          ▼
+        </button>
+        <div id="coupon-math-value" class="min-w-[4.5rem] border-[3px] border-[#1a1025] bg-white px-3 py-2 text-center font-pixel text-base text-[#1a1025]">
+          0
+        </div>
+        <button id="coupon-inc-btn" type="button" aria-label="Increase x" class="px-btn bg-[#ffcc33] px-4 py-2.5 text-sm text-[#1a1025]">
+          ▲
+        </button>
+        <button id="coupon-submit-btn" type="button" class="px-btn bg-[#3b82f6] px-4 py-3 text-[9px] text-white">
+          CHECK
+        </button>
+      </div>
+
+      <p id="coupon-feedback" class="mt-3 min-h-[24px] font-vt text-xl leading-tight"></p>
+
+      <button id="coupon-close-btn" type="button" class="px-btn mt-4 w-full bg-white py-2.5 text-[9px] text-[#1a1025]">
+        CLOSE
+      </button>
+    </div>
+  </div>
+
+  <!-- Charity Guilt-Trip Modal (6 steps then locked) -->
+  <div id="charity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#1a1025]/80 p-4">
+    <div class="px-box w-full max-w-md bg-[#fffdf5] p-5 text-center">
+      <div id="charity-modal-emoji" class="text-5xl">🥺</div>
+      <h3 id="charity-modal-title" class="mt-2 font-pixel text-xs leading-relaxed text-[#1a1025]">ARE YOU SURE?</h3>
+      <p id="charity-modal-msg" class="mt-2 font-vt text-2xl leading-snug text-[#4a395c]"></p>
+
+      <div class="mt-5 flex flex-col gap-2.5">
+        <button id="charity-keep-btn" type="button" class="px-btn w-full bg-[#2ecc71] py-3 text-[9px] text-[#1a1025]">
+          KEEP $12.50 DONATION ❤️
+        </button>
+        <button id="charity-insist-btn" type="button" class="px-btn w-full bg-[#f4efe1] py-2.5 text-[8px] text-[#6e5c7e]">
+          Still opt out...
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Schrödinger's Menu Out-of-Stock Modal -->
+  <div id="oos-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#1a1025]/80 p-4">
+    <div class="px-box w-full max-w-md bg-[#fffdf5] p-5 text-center">
+      <div class="text-5xl">💀</div>
+      <h3 class="mt-2 font-pixel text-xs leading-relaxed text-[#e11d48]">OUT OF STOCK!</h3>
+      <p id="oos-msg" class="mt-2 font-vt text-2xl leading-snug text-[#1a1025]">
+        Smash Burger went out of stock 4 minutes ago. Sorry for the emotional whiplash.
+      </p>
+      <button id="oos-ack-btn" type="button" class="px-btn mt-5 w-full bg-[#ffcc33] py-3 text-[9px] text-[#1a1025]">
+        FINE, I ACCEPT DISAPPOINTMENT
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 8-BIT WEB AUDIO API (Blips & Bonks - No external URLs)
+    // =========================================================
+    let audioCtx = null;
+    let muted = false;
+
+    function ensureAudio() {
+      if (muted) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playBlip(freq = 660, dur = 0.08) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.setValueAtTime(freq * 1.35, now + dur * 0.45);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+
+    function playBonk() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.linearRampToValueAtTime(65, now + 0.16);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.19);
+    }
+
+    // =========================================================
+    // DATA & STATE
+    // =========================================================
+    const MENU_ITEMS = [
+      { id: 'smash', name: 'Smash Burger', emoji: '🍔', price: 12.50, desc: 'Double-seared beef & quiet judgment.' },
+      { id: 'wrap', name: 'Crispy Wrap', emoji: '🌯', price: 10.90, desc: 'Crunchy chicken in lukewarm lettuce.' },
+      { id: 'nachos', name: 'Loaded Nachos', emoji: '🧀', price: 11.40, desc: 'Top-layer cheese disappears instantly.' },
+      { id: 'paneer', name: 'Spicy Paneer', emoji: '🔥', price: 11.95, desc: 'Spiced to test your confidence.' },
+      { id: 'fries', name: 'Truffle Fries', emoji: '🍟', price: 6.50, desc: 'Prevents suspicious button movement.' }
+    ];
+
+    const ADDONS = [
+      { id: 'cheese', name: 'Extra Cheese', price: 1.50, emoji: '🧀' },
+      { id: 'dip', name: 'Extra Dip', price: 1.20, emoji: '🥣' },
+      { id: 'mystery', name: 'Mystery Crunch', price: 2.25, emoji: '✨' },
+      { id: 'jalapenos', name: 'Jalapeños', price: 0.90, emoji: '🌶️' }
+    ];
+
+    const FAKE_FEES = [
+      { label: 'Screen Convenience Fee', amount: 1.99 },
+      { label: 'Pixel Wear & Tear Tax', amount: 0.85 },
+      { label: 'Ambient Lighting Charge', amount: 2.40 },
+    ];
+    const CHARITY_AMOUNT = 12.50;
+    const CARD_TAX_AMOUNT = 9.75;
+
+    const CHARITY_GUILT_STEPS = [
+      { emoji: '🥺', title: 'ARE YOU SURE?', msg: 'Hungry kids somewhere were counting on that $12.50.' },
+      { emoji: '🍔', title: 'SERIOUSLY?!', msg: "You're buying a meal and denying $12.50 to hungry kids?" },
+      { emoji: '👨‍🍳', title: 'CHEF IS DISAPPOINTED', msg: 'The chef just sighed and put down his spatula. He expected better.' },
+      { emoji: '💔', title: 'COLD KITCHEN', msg: 'Even the grill feels a little less warm knowing you tried to opt out.' },
+      { emoji: '👁️', title: 'FINAL WARNING', msg: 'Everyone in line can see you hovering over the opt-out box.' },
+      { emoji: '🔒', title: 'OPT-OUT DENIED!', msg: 'Opting out is morally incorrect. Your $12.50 donation is locked ON.' }
+    ];
+
+    const FEEDBACK_QUESTIONS = [
+      'How smooth was ordering?',
+      'How fair were our fees?',
+      'Would you recommend us?',
+      'Rate our charity support.'
+    ];
+
+    const state = {
+      stage: 1,
+      name: '',
+      email: '',
+      activeField: 'name',
+      selectedItems: {}, // itemId -> quantity
+      selectedItem: null,
+      selectedAddons: new Set(),
+      oosTriggeredIds: new Set(),
+      feesRevealed: [],
+      charityLocked: false,
+      charityOptOutAttempts: 0,
+      tipPercent: 20,
+      dodgeCount: 0,
+      maxDodgesHidden: 10,
+      paymentMethod: null,
+      ratings: [0, 0, 0, 0],
+      lastActionTime: Date.now(),
+      telemetry: {
+        misTaps: 0,
+        hesitationSec: 0,
+        dodges: 0,
+        charityAttempts: 0,
+        autoCorrected: 0
+      }
+    };
+
+    let feeInterval = null;
+    let toastTimeout = null;
+    let couponStep = 'idle'; // 'idle' -> 'confirmed' -> 'empty'
+    let couponAnswerValue = 0;
+    let pendingOosItem = null;
+    let loadingActive = false;
+    const charityCb = document.getElementById('charity-checkbox');
+
+    function runAnnoyingLoading(title, sub, onComplete, durationMs = 1350) {
+      if (loadingActive) return;
+      loadingActive = true;
+
+      const overlay = document.getElementById('loading-overlay');
+      const bar = document.getElementById('loading-bar');
+      const pctEl = document.getElementById('loading-pct');
+      const titleEl = document.getElementById('loading-title');
+      const subEl = document.getElementById('loading-sub');
+
+      titleEl.textContent = title;
+      subEl.textContent = sub;
+      bar.style.width = '0%';
+      pctEl.textContent = '0%';
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      const steps = [
+        { at: 0.22, pct: 28, msg: 'Checking if you actually have money...' },
+        { at: 0.48, pct: 79, msg: 'Almost done... just kidding, re-indexing...' },
+        { at: 0.72, pct: 64, msg: 'Rolling back to 64% for dramatic effect.' },
+        { at: 0.90, pct: 99, msg: 'Stalling at 99% to test your patience.' },
+        { at: 1.00, pct: 100, msg: 'Fine, moving on.' }
+      ];
+
+      const start = performance.now();
+      let lastBeep = 0;
+
+      function tick(now) {
+        const elapsed = now - start;
+        const progress = Math.min(1, elapsed / durationMs);
+
+        let current = steps[0];
+        for (const s of steps) {
+          if (progress >= s.at) current = s;
+        }
+
+        bar.style.width = `${current.pct}%`;
+        pctEl.textContent = `${current.pct}%`;
+        subEl.textContent = current.msg;
+
+        if (now - lastBeep > 260 && progress < 1) {
+          lastBeep = now;
+          playBlip(360 + Math.round(progress * 260), 0.04);
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          setTimeout(() => {
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+            loadingActive = false;
+            if (typeof onComplete === 'function') onComplete();
+          }, 160);
+        }
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    // Hesitation timer (ticks every second)
+    setInterval(() => {
+      if (state.stage < 6 && (Date.now() - state.lastActionTime) > 3000) {
+        state.telemetry.hesitationSec += 1;
+        updateTelemetryUI();
+      }
+    }, 1000);
+
+    document.addEventListener('pointerdown', () => {
+      state.lastActionTime = Date.now();
+    });
+
+    function showToast(msg, isBad = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed left-1/2 top-20 z-50 max-w-md -translate-x-1/2 px-box-sm px-4 py-2 text-center font-vt text-xl ${
+        isBad ? 'bg-[#e11d48] text-white' : 'bg-[#1a1025] text-[#ffcc33]'
+      }`;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function updateTelemetryUI() {
+      // Rage HUD removed
+    }
+
+    function setStage(num) {
+      state.stage = num;
+      document.querySelectorAll('.stage').forEach((s, i) => {
+        s.classList.toggle('hidden', i + 1 !== num);
+      });
+      document.querySelectorAll('#step-pills [data-step]').forEach(pill => {
+        const step = Number(pill.dataset.step);
+        if (step === num) {
+          pill.className = 'border-2 border-[#1a1025] bg-[#ffcc33] px-2 py-1 text-[#1a1025]';
+        } else if (step < num) {
+          pill.className = 'border-2 border-[#1a1025] bg-[#2ecc71] px-2 py-1 text-[#1a1025]';
+        } else {
+          pill.className = 'border-2 border-[#1a1025] bg-white/80 px-2 py-1 text-[#1a1025]';
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function hasTruffleFries() {
+      return (Number(state.selectedItems['fries'] || 0) > 0) || state.selectedAddons.has('truffle_fries');
+    }
+    function getMenuSubtotal() {
+      let total = 0;
+      Object.entries(state.selectedItems).forEach(([id, qty]) => {
+        const item = MENU_ITEMS.find(x => x.id === id);
+        if (item && qty > 0) total += item.price * qty;
+      });
+      return total;
+    }
+    function getSubtotal() {
+      let total = getMenuSubtotal();
+      state.selectedAddons.forEach(id => {
+        const a = ADDONS.find(x => x.id === id);
+        if (a) total += a.price;
+      });
+      return total;
+    }
+    function getFeesTotal() {
+      return state.feesRevealed.reduce((s, f) => s + f.amount, 0);
+    }
+    function getTipAmount() {
+      return (getSubtotal() * state.tipPercent) / 100;
+    }
+    function getSelectedItemsSummary() {
+      const entries = Object.entries(state.selectedItems).filter(([, qty]) => qty > 0);
+      if (entries.length === 0) return '—';
+      return entries.map(([id, qty]) => {
+        const item = MENU_ITEMS.find(x => x.id === id);
+        return item ? `${item.name} x${qty}` : id;
+      }).join(', ');
+    }
+    function updateMenuCountBadge() {
+      const count = Object.values(state.selectedItems).reduce((s, q) => s + q, 0);
+      const badge = document.getElementById('menu-item-count');
+      if (badge) badge.textContent = String(count);
+    }
+
+    // Header Controls
+    document.getElementById('mute-btn').addEventListener('click', () => {
+      muted = !muted;
+      document.getElementById('mute-icon').textContent = muted ? '🔇' : '🔊';
+      document.getElementById('mute-label').textContent = muted ? 'MUTE' : 'SFX';
+    });
+
+    // =========================================================
+    // STAGE 1: PIXEL ON-SCREEN KEYBOARD (CLEAR ALL ONLY)
+    // =========================================================
+    function setActiveInputField(field) {
+      state.activeField = field;
+      const nameEl = document.getElementById('name-display');
+      const emailEl = document.getElementById('email-display');
+      if (field === 'name') {
+        nameEl.classList.add('bg-[#fff3a1]');
+        nameEl.classList.remove('bg-[#ffffff]');
+        emailEl.classList.add('bg-[#ffffff]');
+        emailEl.classList.remove('bg-[#fff3a1]');
+      } else {
+        emailEl.classList.add('bg-[#fff3a1]');
+        emailEl.classList.remove('bg-[#ffffff]');
+        nameEl.classList.add('bg-[#ffffff]');
+        nameEl.classList.remove('bg-[#fff3a1]');
+      }
+    }
+
+    document.getElementById('name-display').addEventListener('click', () => {
+      setActiveInputField('name');
+      playBlip(520, 0.05);
+    });
+    document.getElementById('email-display').addEventListener('click', () => {
+      setActiveInputField('email');
+      playBlip(520, 0.05);
+    });
+
+    function initKeyboard() {
+      const rows = [
+        ['1','2','3','4','5','6','7','8','9','0'],
+        ['q','w','e','r','t','y','u','i','o','p'],
+        ['a','s','d','f','g','h','j','k','l'],
+        ['z','x','c','v','b','n','m','@','.','_','-']
+      ];
+      const container = document.getElementById('osk-rows');
+      container.innerHTML = '';
+
+      rows.forEach(row => {
+        const rDiv = document.createElement('div');
+        rDiv.className = 'flex justify-center gap-1 sm:gap-1.5';
+        row.forEach(ch => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = ch;
+          btn.className = 'px-key h-10 min-w-[24px] flex-1 text-[10px] hover:bg-[#ffcc33] sm:h-11 sm:text-[11px]';
+          btn.addEventListener('click', () => {
+            if (state.activeField === 'name') {
+              state.name += ch;
+              document.getElementById('name-display').value = state.name;
+            } else {
+              state.email += ch;
+              document.getElementById('email-display').value = state.email;
+            }
+            playBlip(440 + Math.random() * 200, 0.05);
+          });
+          rDiv.appendChild(btn);
+        });
+        container.appendChild(rDiv);
+      });
+
+      const bottom = document.createElement('div');
+      bottom.className = 'flex justify-center gap-2 pt-1';
+
+      const comBtn = document.createElement('button');
+      comBtn.type = 'button';
+      comBtn.textContent = '.COM';
+      comBtn.className = 'px-key px-4 py-2.5 text-[10px] hover:bg-[#ffcc33]';
+      comBtn.addEventListener('click', () => {
+        if (state.activeField === 'name') {
+          setActiveInputField('email');
+        }
+        state.email += '.com';
+        document.getElementById('email-display').value = state.email;
+        playBlip(700, 0.06);
+      });
+
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.setAttribute('aria-label', 'Backspace');
+      clearBtn.className = 'px-key relative flex-1 max-w-xs bg-[#ffffff] py-2.5 text-[#1a1025] hover:bg-[#ffcc33]';
+      clearBtn.innerHTML = `
+        <span class="text-sm">⌫</span>
+        <span class="pointer-events-none absolute bottom-0.5 right-1 text-[5px] leading-none text-[#8a7d96] opacity-70">clr all</span>
+      `;
+      clearBtn.addEventListener('click', () => {
+        if (state.activeField === 'name') {
+          state.name = '';
+          document.getElementById('name-display').value = '';
+        } else {
+          state.email = '';
+          document.getElementById('email-display').value = '';
+        }
+        state.telemetry.misTaps += 1;
+        updateTelemetryUI();
+        playBonk();
+      });
+
+      bottom.appendChild(comBtn);
+      bottom.appendChild(clearBtn);
+      container.appendChild(bottom);
+    }
+
+    document.getElementById('email-proceed-btn').addEventListener('click', () => {
+      if (!state.name.trim()) {
+        setActiveInputField('name');
+        state.telemetry.misTaps += 1;
+        updateTelemetryUI();
+        playBonk();
+        showToast('Enter your name first!', true);
+        return;
+      }
+      if (!state.email.includes('@') || !state.email.includes('.')) {
+        setActiveInputField('email');
+        state.telemetry.misTaps += 1;
+        updateTelemetryUI();
+        playBonk();
+        showToast('Tap a valid email with @ and . first!', true);
+        return;
+      }
+      const consents = Array.from(document.querySelectorAll('.email-consent-cb'));
+      if (!consents.every(cb => cb.checked)) {
+        state.telemetry.misTaps += 1;
+        updateTelemetryUI();
+        playBonk();
+        showToast('Tick all mandatory checkboxes to continue!', true);
+        return;
+      }
+      playBlip(780, 0.12);
+      showToast('Subscribed to unwanted 3 AM emails!');
+      runAnnoyingLoading(
+        'WARMING UP THE GRILL...',
+        'Preparing the menu you are about to regret.',
+        () => setStage(2)
+      );
+    });
+
+    document.getElementById('email-skip-btn').addEventListener('click', () => {
+      state.telemetry.misTaps += 1;
+      updateTelemetryUI();
+      playBonk();
+      showToast('Skip is disabled. We REALLY need your email.', true);
+    });
+
+    // =========================================================
+    // STAGE 2: MENU
+    // =========================================================
+    function addMenuItem(item) {
+      state.selectedItems[item.id] = (state.selectedItems[item.id] || 0) + 1;
+      state.selectedItem = item;
+      updateMenuCountBadge();
+      initMenu();
+      playBlip(640, 0.08);
+      showToast(`Added ${item.name} (x${state.selectedItems[item.id]})`);
+    }
+
+    function triggerOutOfStockModal(item) {
+      pendingOosItem = item;
+      state.telemetry.misTaps += 1;
+      updateTelemetryUI();
+      playBonk();
+      document.getElementById('oos-msg').textContent =
+        `${item.name} went out of stock 4 minutes ago. Sorry for the emotional whiplash.`;
+      const m = document.getElementById('oos-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function initMenu() {
+      const grid = document.getElementById('menu-grid');
+      grid.innerHTML = '';
+      MENU_ITEMS.forEach((item) => {
+        const isDisabledOos = state.oosTriggeredIds.has(item.id);
+        const qty = state.selectedItems[item.id] || 0;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.disabled = isDisabledOos;
+        card.className = `px-btn flex flex-col justify-between p-4 text-left text-[#1a1025] ${
+          isDisabledOos ? 'bg-[#e5dcc5] opacity-60' : (qty > 0 ? 'bg-[#fff3a1]' : 'bg-white')
+        }`;
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between">
+              <span class="text-4xl">${item.emoji}</span>
+              <span class="border-2 border-[#1a1025] bg-[#ffcc33] px-1.5 py-0.5 font-pixel text-[9px]">$${item.price.toFixed(2)}</span>
+            </div>
+            <h3 class="mt-3 font-pixel text-[10px] leading-relaxed">${item.name}</h3>
+            <p class="mt-1 font-vt text-xl leading-tight text-[#4a395c]">${item.desc}</p>
+          </div>
+          <div class="mt-3 flex items-center justify-between font-pixel text-[8px]">
+            <span class="${isDisabledOos ? 'text-[#e11d48]' : 'text-[#ff5c35]'}">${isDisabledOos ? 'SOLD OUT' : 'ADD +'}</span>
+            ${qty > 0 ? `<span class="border-2 border-[#1a1025] bg-white px-1.5 py-0.5 text-[#1a1025]">x${qty}</span>` : ''}
+          </div>
+        `;
+        card.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (isDisabledOos) return;
+          if (state.oosTriggeredIds.size === 0) {
+            state.oosTriggeredIds.add(item.id);
+            triggerOutOfStockModal(item);
+            return;
+          }
+          addMenuItem(item);
+        });
+        grid.appendChild(card);
+      });
+      updateMenuCountBadge();
+    }
+
+    document.getElementById('menu-to-addons-btn').addEventListener('click', () => {
+      const totalQty = Object.values(state.selectedItems).reduce((s, q) => s + q, 0);
+      if (totalQty === 0) {
+        state.telemetry.misTaps += 1;
+        updateTelemetryUI();
+        playBonk();
+        showToast('Pick at least one available item first!', true);
+        return;
+      }
+      document.getElementById('addons-selected-item').textContent = `${getSelectedItemsSummary()} ($${getMenuSubtotal().toFixed(2)})`;
+      renderAddons();
+      playBlip(600);
+      runAnnoyingLoading(
+        'CALCULATING UPSELLS...',
+        'Adding invisible guilt to your tray.',
+        () => setStage(3)
+      );
+    });
+
+    document.getElementById('oos-ack-btn').addEventListener('click', () => {
+      const m = document.getElementById('oos-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      playBlip(520);
+      pendingOosItem = null;
+      initMenu();
+    });
+
+    // =========================================================
+    // STAGE 3: ADD-ONS
+    // =========================================================
+    function renderAddons() {
+      const grid = document.getElementById('addons-grid');
+      grid.innerHTML = '';
+      ADDONS.forEach(addon => {
+        const active = state.selectedAddons.has(addon.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-btn flex items-center justify-between p-3 text-left text-[#1a1025] ${
+          active ? 'bg-[#ffcc33]' : 'bg-white'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">${addon.emoji}</span>
+            <div>
+              <div class="font-pixel text-[9px]">${addon.name}</div>
+              <div class="font-vt text-lg">${active ? 'ADDED!' : 'Tap to add'}</div>
+            </div>
+          </div>
+          <span class="font-pixel text-[9px]">+$${addon.price.toFixed(2)}</span>
+        `;
+        btn.addEventListener('click', () => {
+          if (state.selectedAddons.has(addon.id)) {
+            state.selectedAddons.delete(addon.id);
+            playBonk();
+          } else {
+            state.selectedAddons.add(addon.id);
+            playBlip(660);
+          }
+          renderAddons();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    document.getElementById('back-to-menu-from-addons').addEventListener('click', () => setStage(2));
+    document.getElementById('addons-fries-cta').addEventListener('click', () => {
+      if (!(Number(state.selectedItems['fries'] || 0) > 0)) {
+        state.selectedAddons.add('truffle_fries');
+      }
+      playBlip(800);
+      openCartStage();
+    });
+    document.getElementById('addons-continue-no-fries').addEventListener('click', () => {
+      playBonk();
+      openCartStage();
+    });
+
+    // =========================================================
+    // STAGE 4: CART, FEES, CHARITY, COUPON & SILENT DODGING BTN
+    // =========================================================
+    function openCartStage() {
+      state.feesRevealed = [];
+      state.dodgeCount = 0;
+      document.getElementById('fee-status-badge').textContent = 'LOADING...';
+      document.getElementById('checkout-btn').style.left = '16px';
+      document.getElementById('checkout-btn').style.top = '48px';
+      setStage(4);
+      renderCart();
+      requestAnimationFrame(() => dodgeCheckoutButton(true));
+
+      clearInterval(feeInterval);
+      let idx = 0;
+      feeInterval = setInterval(() => {
+        if (idx < FAKE_FEES.length) {
+          state.feesRevealed.push(FAKE_FEES[idx++]);
+          playBonk();
+          renderCart();
+        } else {
+          document.getElementById('fee-status-badge').textContent = 'DONE (MAYBE)';
+          clearInterval(feeInterval);
+        }
+      }, 850);
+    }
+
+    function renderCart() {
+      const list = document.getElementById('cart-items');
+      list.innerHTML = '';
+
+      Object.entries(state.selectedItems).forEach(([id, qty]) => {
+        if (qty <= 0) return;
+        const item = MENU_ITEMS.find(m => m.id === id);
+        if (!item) return;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between border-[3px] border-[#1a1025] bg-white px-3 py-2';
+        row.innerHTML = `<span class="font-vt text-2xl">${item.emoji} ${item.name} ×${qty}</span><span class="font-pixel text-[10px]">$${(item.price * qty).toFixed(2)}</span>`;
+        list.appendChild(row);
+      });
+
+      state.selectedAddons.forEach(id => {
+        const addon = ADDONS.find(a => a.id === id);
+        if (!addon) return;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between border-[3px] border-[#1a1025] bg-[#fffdf5] px-3 py-2';
+        row.innerHTML = `<span class="font-vt text-2xl">${addon.emoji} ${addon.name}</span><span class="font-pixel text-[10px]">+$${addon.price.toFixed(2)}</span>`;
+        list.appendChild(row);
+      });
+
+      const feesList = document.getElementById('fake-fees-list');
+      feesList.innerHTML = '';
+      if (state.feesRevealed.length === 0) {
+        feesList.innerHTML = '<div class="text-[#6e5c7e]">Calculating surprise charges...</div>';
+      } else {
+        state.feesRevealed.forEach(fee => {
+          const fRow = document.createElement('div');
+          fRow.className = 'flex items-center justify-between';
+          fRow.innerHTML = `<span>${fee.label}</span><span>+$${fee.amount.toFixed(2)}</span>`;
+          feesList.appendChild(fRow);
+        });
+      }
+
+      const charityTotal = charityCb.checked ? CHARITY_AMOUNT : 0;
+      const tipTotal = getTipAmount();
+      const grand = getSubtotal() + getFeesTotal() + charityTotal + tipTotal;
+      document.getElementById('tip-amount-badge').textContent = `$${tipTotal.toFixed(2)}`;
+      document.getElementById('cart-total').textContent = `$${grand.toFixed(2)}`;
+    }
+
+    document.querySelectorAll('.tip-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pct = Number(btn.dataset.tip || 0);
+        state.tipPercent = pct;
+        document.querySelectorAll('.tip-opt').forEach(b => {
+          b.classList.toggle('bg-[#ffcc33]', b === btn);
+          b.classList.toggle('bg-white', b !== btn);
+        });
+        const sub = document.getElementById('tip-subtext');
+        if (pct === 0) {
+          state.telemetry.misTaps += 1;
+          updateTelemetryUI();
+          playBonk();
+          sub.textContent = '0%? Bold choice. The kitchen is writing your name on a brick.';
+        } else if (pct === 15) {
+          playBlip(500);
+          sub.textContent = '15%? Barely enough to cover a stern glare.';
+        } else if (pct === 20) {
+          playBlip(640);
+          sub.textContent = '20%? Acceptable. You avoided a dramatic sigh.';
+        } else {
+          playBlip(820);
+          sub.textContent = '35%! Legend status—someone might actually smile at you.';
+        }
+        renderCart();
+      });
+    });
+
+    document.getElementById('back-to-addons-btn').addEventListener('click', () => {
+      clearInterval(feeInterval);
+      setStage(3);
+    });
+
+    // Coupon Math Modal (2x - 9 = 23 -> x = 16, stepper only, two-beat reveal)
+    function syncCouponAnswerDisplay() {
+      document.getElementById('coupon-math-value').textContent = String(couponAnswerValue);
+    }
+
+    document.getElementById('coupon-inc-btn').addEventListener('click', () => {
+      couponAnswerValue += 1;
+      syncCouponAnswerDisplay();
+      playBlip(620, 0.05);
+    });
+
+    document.getElementById('coupon-dec-btn').addEventListener('click', () => {
+      couponAnswerValue -= 1;
+      syncCouponAnswerDisplay();
+      playBlip(440, 0.05);
+    });
+
+    document.getElementById('open-coupon-btn').addEventListener('click', () => {
+      couponStep = 'idle';
+      couponAnswerValue = 0;
+      syncCouponAnswerDisplay();
+      document.getElementById('coupon-feedback').textContent = '';
+      document.getElementById('coupon-input-row').classList.remove('hidden');
+      const submitBtn = document.getElementById('coupon-submit-btn');
+      const inputRow = document.getElementById('coupon-input-row');
+      submitBtn.textContent = 'CHECK';
+      submitBtn.className = 'px-btn bg-[#3b82f6] px-4 py-3 text-[9px] text-white';
+      if (submitBtn.parentElement !== inputRow) {
+        inputRow.appendChild(submitBtn);
+      }
+      const m = document.getElementById('coupon-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      playBlip(580);
+    });
+
+    document.getElementById('coupon-close-btn').addEventListener('click', () => {
+      const m = document.getElementById('coupon-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+
+    document.getElementById('coupon-submit-btn').addEventListener('click', () => {
+      const fb = document.getElementById('coupon-feedback');
+      const submitBtn = document.getElementById('coupon-submit-btn');
+      const closeBtn = document.getElementById('coupon-close-btn');
+      const modalCard = closeBtn.parentElement;
+
+      if (couponStep === 'idle') {
+        couponStep = 'confirmed';
+        playBlip(880, 0.14);
+        fb.textContent = 'Your answer is correct!';
+        fb.className = 'mt-3 font-vt text-2xl text-[#065f46]';
+        document.getElementById('coupon-input-row').classList.add('hidden');
+        submitBtn.textContent = 'SEE COUPONS';
+        submitBtn.className = 'px-btn mt-4 w-full bg-[#3b82f6] py-2.5 text-[9px] text-white';
+        modalCard.insertBefore(submitBtn, closeBtn);
+        return;
+      }
+
+      if (couponStep === 'confirmed') {
+        couponStep = 'empty';
+        playBonk();
+        fb.textContent = 'Actually, no coupons are available at this moment.';
+        fb.className = 'mt-3 font-vt text-2xl text-[#e11d48]';
+        submitBtn.textContent = 'CHECK';
+        submitBtn.className = 'px-btn bg-[#3b82f6] px-4 py-3 text-[9px] text-white';
+        document.getElementById('coupon-input-row').appendChild(submitBtn);
+      }
+    });
+
+    // Charity 6-step guilt trip loop
+    charityCb.addEventListener('change', (e) => {
+      e.target.checked = true;
+      if (state.charityLocked) {
+        playBonk();
+        showToast('LOCKED: opting out is morally incorrect.', true);
+        return;
+      }
+      openCharityModal();
+    });
+
+    function openCharityModal() {
+      const idx = Math.min(state.charityOptOutAttempts, CHARITY_GUILT_STEPS.length - 1);
+      const step = CHARITY_GUILT_STEPS[idx];
+      state.charityOptOutAttempts += 1;
+      state.telemetry.charityAttempts += 1;
+      updateTelemetryUI();
+      playBonk();
+
+      document.getElementById('charity-modal-emoji').textContent = step.emoji;
+      document.getElementById('charity-modal-title').textContent = step.title;
+      document.getElementById('charity-modal-msg').textContent = step.msg;
+
+      const insistBtn = document.getElementById('charity-insist-btn');
+      const keepBtn = document.getElementById('charity-keep-btn');
+      if (idx >= CHARITY_GUILT_STEPS.length - 1) {
+        state.charityLocked = true;
+        charityCb.disabled = true;
+        document.getElementById('charity-subtext').textContent = '🔒 Permanently locked ON (morally incorrect to opt out).';
+        insistBtn.classList.add('hidden');
+        keepBtn.textContent = 'ACCEPT MY MORAL DUTY';
+      } else {
+        insistBtn.classList.remove('hidden');
+        keepBtn.textContent = 'KEEP $12.50 DONATION ❤️';
+      }
+
+      const m = document.getElementById('charity-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    document.getElementById('charity-keep-btn').addEventListener('click', () => {
+      const m = document.getElementById('charity-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      playBlip(600);
+    });
+    document.getElementById('charity-insist-btn').addEventListener('click', openCharityModal);
+
+    // Silent Dodging Checkout Button (never shows dodge count!)
+    const checkoutBtn = document.getElementById('checkout-btn');
+    const dodgeArena = document.getElementById('dodge-arena');
+    let ignoreNextClickAfterDodge = false;
+
+    function dodgeCheckoutButton(force = false) {
+      if (hasTruffleFries()) return false;
+      if (!force && state.dodgeCount >= state.maxDodgesHidden) return false;
+
+      if (!force) {
+        state.dodgeCount += 1;
+        state.telemetry.dodges += 1;
+        updateTelemetryUI();
+        playBonk();
+        showToast('Checkout is shy until you add Truffle Fries! 🍟', true);
+      }
+
+      const arenaRect = dodgeArena.getBoundingClientRect();
+      const btnW = checkoutBtn.offsetWidth || 150;
+      const btnH = checkoutBtn.offsetHeight || 48;
+      const maxLeft = Math.max(8, arenaRect.width - btnW - 12);
+      const maxTop = Math.max(8, arenaRect.height - btnH - 12);
+
+      const curLeft = parseFloat(checkoutBtn.style.left) || 16;
+      const curTop = parseFloat(checkoutBtn.style.top) || 48;
+
+      let nextLeft = Math.floor(Math.random() * (maxLeft + 1));
+      let nextTop = Math.floor(Math.random() * (maxTop + 1));
+      if (Math.abs(nextLeft - curLeft) < 45 && maxLeft > 60) {
+        nextLeft = curLeft > maxLeft / 2 ? 8 : maxLeft;
+      }
+      if (Math.abs(nextTop - curTop) < 20 && maxTop > 30) {
+        nextTop = curTop > maxTop / 2 ? 8 : maxTop;
+      }
+
+      checkoutBtn.style.left = `${nextLeft}px`;
+      checkoutBtn.style.top = `${nextTop}px`;
+      ignoreNextClickAfterDodge = true;
+      setTimeout(() => { ignoreNextClickAfterDodge = false; }, 160);
+      return true;
+    }
+
+    function maybeDodge() {
+      return dodgeCheckoutButton(false);
+    }
+
+    checkoutBtn.addEventListener('pointerenter', () => {
+      if (window.matchMedia('(hover: hover)').matches) maybeDodge();
+    });
+    checkoutBtn.addEventListener('mouseover', () => {
+      if (window.matchMedia('(hover: hover)').matches) maybeDodge();
+    });
+    checkoutBtn.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' && maybeDodge()) {
+        e.preventDefault();
+      }
+    });
+    checkoutBtn.addEventListener('touchstart', (e) => {
+      if (maybeDodge()) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+    checkoutBtn.addEventListener('click', (e) => {
+      if (ignoreNextClickAfterDodge) {
+        e.preventDefault();
+        return;
+      }
+      if (maybeDodge()) {
+        e.preventDefault();
+        return;
+      }
+      clearInterval(feeInterval);
+      playBlip(780);
+      runAnnoyingLoading(
+        'AUDITING YOUR WALLET...',
+        'Checking how much extra tax we can invent.',
+        () => openPaymentStage()
+      );
+    });
+
+    // =========================================================
+    // STAGE 5: PAYMENT PAGE (UPI / CASH / CARD)
+    // =========================================================
+    function updatePaymentTotalUI() {
+      const charityTotal = charityCb.checked ? CHARITY_AMOUNT : 0;
+      const tipTotal = getTipAmount();
+      const baseTotal = getSubtotal() + getFeesTotal() + charityTotal + tipTotal;
+      const isCard = state.paymentMethod === 'card';
+      const grandTotal = baseTotal + (isCard ? CARD_TAX_AMOUNT : 0);
+
+      document.getElementById('final-total').textContent = `$${grandTotal.toFixed(2)}`;
+      const taxNote = document.getElementById('card-tax-note');
+      if (isCard) {
+        taxNote.textContent = `Includes tip ($${tipTotal.toFixed(2)}) + $${CARD_TAX_AMOUNT.toFixed(2)} Card Tax`;
+      } else if (state.paymentMethod === 'cash') {
+        taxNote.textContent = `Includes tip ($${tipTotal.toFixed(2)}) — cash register queue required`;
+      } else if (state.paymentMethod === 'upi') {
+        taxNote.textContent = 'UPI currently offline';
+      } else {
+        taxNote.textContent = `Includes tip ($${tipTotal.toFixed(2)}) — select a payment method`;
+      }
+    }
+
+    function openPaymentStage() {
+      state.paymentMethod = null;
+      document.querySelectorAll('.pay-opt').forEach(btn => {
+        btn.classList.remove('bg-[#ffcc33]');
+        btn.classList.add('bg-white');
+      });
+
+      const statusBox = document.getElementById('payment-status-box');
+      statusBox.classList.add('hidden');
+      statusBox.textContent = '';
+
+      const payBtn = document.getElementById('pay-now-btn');
+      payBtn.disabled = true;
+      payBtn.className = 'px-btn mt-5 w-full bg-[#d6cbb2] py-4 text-[11px] text-[#5c5346]';
+
+      updatePaymentTotalUI();
+      setStage(5);
+    }
+
+    function selectPaymentMethod(method) {
+      state.paymentMethod = method;
+      const statusBox = document.getElementById('payment-status-box');
+      const payBtn = document.getElementById('pay-now-btn');
+
+      document.querySelectorAll('.pay-opt').forEach(btn => {
+        btn.classList.remove('bg-[#ffcc33]');
+        btn.classList.add('bg-white');
+      });
+
+      const activeBtn = document.getElementById(`pay-opt-${method}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-white');
+        activeBtn.classList.add('bg-[#ffcc33]');
+      }
+
+      statusBox.classList.remove('hidden');
+
+      if (method === 'upi') {
+        state.telemetry.misTaps += 1;
+        updateTelemetryUI();
+        playBonk();
+        statusBox.className = 'mt-5 border-[3px] border-[#1a1025] bg-[#fee2e2] p-3 font-vt text-2xl leading-snug text-[#991b1b]';
+        statusBox.textContent = '❌ UPI is currently unavailable. Please try another payment method.';
+        payBtn.disabled = true;
+        payBtn.className = 'px-btn mt-5 w-full bg-[#d6cbb2] py-4 text-[11px] text-[#5c5346]';
+      } else if (method === 'cash') {
+        playBlip(540);
+        statusBox.className = 'mt-5 border-[3px] border-[#1a1025] bg-[#fef3c7] p-3 font-vt text-2xl leading-snug text-[#92400e]';
+        statusBox.textContent = '⏳ You have to wait to pay by cash because the cash register is overcrowded at this moment.';
+        payBtn.disabled = true;
+        payBtn.className = 'px-btn mt-5 w-full bg-[#d6cbb2] py-4 text-[11px] text-[#5c5346]';
+      } else if (method === 'card') {
+        playBlip(660);
+        statusBox.className = 'mt-5 border-[3px] border-[#1a1025] bg-[#dbeafe] p-3 font-vt text-2xl leading-snug text-[#1e3a8a]';
+        statusBox.textContent = `💳 Card selected: an additional $${CARD_TAX_AMOUNT.toFixed(2)} tax has been applied.`;
+        payBtn.disabled = false;
+        payBtn.className = 'px-btn mt-5 w-full bg-[#2ecc71] py-4 text-[11px] text-[#1a1025]';
+      }
+
+      updatePaymentTotalUI();
+    }
+
+    document.getElementById('pay-opt-upi').addEventListener('click', () => selectPaymentMethod('upi'));
+    document.getElementById('pay-opt-cash').addEventListener('click', () => selectPaymentMethod('cash'));
+    document.getElementById('pay-opt-card').addEventListener('click', () => selectPaymentMethod('card'));
+
+    document.getElementById('pay-now-btn').addEventListener('click', () => {
+      if (!state.paymentMethod || state.paymentMethod === 'upi') {
+        playBonk();
+        showToast('UPI is down—pick Cash or Card!', true);
+        return;
+      }
+      playBlip(880, 0.14);
+      runAnnoyingLoading(
+        'PRINTING RECEIPT #487...',
+        'Binding your order to an endless queue.',
+        () => openFeedbackStage()
+      );
+    });
+
+    // =========================================================
+    // STAGE 6: ORDER #487 & RIGGED 5-STAR FEEDBACK
+    // =========================================================
+    function openFeedbackStage() {
+      state.ratings = [0, 0, 0, 0];
+      document.getElementById('feedback-form-wrapper').classList.remove('hidden');
+      document.getElementById('feedback-thanks').classList.add('hidden');
+      renderFeedbackQuestions();
+      setStage(6);
+    }
+
+    function renderFeedbackQuestions() {
+      const container = document.getElementById('feedback-questions');
+      container.innerHTML = '';
+
+      FEEDBACK_QUESTIONS.forEach((q, qIdx) => {
+        const card = document.createElement('div');
+        card.className = 'border-[3px] border-[#1a1025] bg-white p-3';
+        card.innerHTML = `<p class="font-vt text-2xl leading-tight text-[#1a1025]">${qIdx + 1}. ${q}</p>`;
+
+        const row = document.createElement('div');
+        row.className = 'mt-2 flex items-center gap-1.5';
+
+        for (let s = 1; s <= 5; s++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const filled = state.ratings[qIdx] >= s;
+          btn.textContent = '★';
+          btn.className = `text-3xl leading-none cursor-pointer ${filled ? 'text-[#ffaa00]' : 'text-[#d6cbb2]'}`;
+          btn.addEventListener('click', () => {
+            if (s <= 3) {
+              state.ratings[qIdx] = 5;
+              state.telemetry.autoCorrected += 1;
+              updateTelemetryUI();
+              playBonk();
+              showToast('Oops! Looks like you clicked that by mistake. Fixed to 5 stars!', true);
+            } else {
+              state.ratings[qIdx] = s;
+              playBlip(760);
+            }
+            renderFeedbackQuestions();
+          });
+          row.appendChild(btn);
+        }
+
+        const label = document.createElement('span');
+        label.className = 'ml-auto font-pixel text-[9px] text-[#4a395c]';
+        label.textContent = state.ratings[qIdx] ? `${state.ratings[qIdx]}/5` : 'RATE';
+        row.appendChild(label);
+
+        card.appendChild(row);
+        container.appendChild(card);
+      });
+    }
+
+    document.getElementById('submit-feedback-btn').addEventListener('click', () => {
+      const missingIdx = state.ratings.findIndex(r => !r || r < 1);
+      if (missingIdx !== -1) {
+        state.telemetry.misTaps += 1;
+        updateTelemetryUI();
+        playBonk();
+        showToast(`Please rate question #${missingIdx + 1} before submitting!`, true);
+        return;
+      }
+      state.ratings = [5, 5, 5, 5];
+      playBlip(900, 0.16);
+      document.getElementById('feedback-form-wrapper').classList.add('hidden');
+      document.getElementById('feedback-thanks').classList.remove('hidden');
+    });
+
+    document.getElementById('restart-btn').addEventListener('click', () => {
+      clearInterval(feeInterval);
+      state.name = '';
+      state.email = '';
+      document.getElementById('name-display').value = '';
+      document.getElementById('email-display').value = '';
+      setActiveInputField('name');
+      document.querySelectorAll('.email-consent-cb').forEach(cb => { cb.checked = false; });
+      state.selectedItem = null;
+      state.selectedAddons.clear();
+      state.selectedItems = {};
+      state.oosTriggeredIds.clear();
+      state.feesRevealed = [];
+      state.charityLocked = false;
+      state.charityOptOutAttempts = 0;
+      state.tipPercent = 20;
+      document.querySelectorAll('.tip-opt').forEach(b => {
+        const isDefault = Number(b.dataset.tip) === 20;
+        b.classList.toggle('bg-[#ffcc33]', isDefault);
+        b.classList.toggle('bg-white', !isDefault);
+      });
+      document.getElementById('tip-subtext').textContent = 'How grateful are you that they didn\'t drop your food?';
+      charityCb.disabled = false;
+      charityCb.checked = true;
+      document.getElementById('charity-subtext').textContent = 'Pre-selected to feed hungry kids somewhere. (Because you care, right?)';
+      state.dodgeCount = 0;
+      state.paymentMethod = null;
+      document.getElementById('payment-status-box').classList.add('hidden');
+      const payBtn = document.getElementById('pay-now-btn');
+      payBtn.disabled = true;
+      payBtn.className = 'px-btn mt-5 w-full bg-[#d6cbb2] py-4 text-[11px] text-[#5c5346]';
+      document.querySelectorAll('.pay-opt').forEach(b => b.classList.remove('bg-[#ffcc33]'));
+      state.ratings = [0, 0, 0, 0];
+      state.telemetry = { misTaps: 0, hesitationSec: 0, dodges: 0, charityAttempts: 0, autoCorrected: 0 };
+      state.lastActionTime = Date.now();
+      updateTelemetryUI();
+      initMenu();
+      setStage(1);
+    });
+
+    // Boot directly into visible Stage 1
+    initKeyboard();
+    initMenu();
+    updateTelemetryUI();
+    setStage(1);
+  </script>
+</body>
+</html>
